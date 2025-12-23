@@ -1,0 +1,76 @@
+erDiagram
+    User ||--o{ UserRole : "possède"
+    Role ||--o{ UserRole : "attribué à"
+    User ||--o| Client : "profil client"
+    Client ||--o{ Reservation : "effectue"
+    Programme ||--o{ Unite : "contient"
+    TypeBien ||--o{ ModeleBien : "définit"
+    ModeleBien ||--o{ Unite : "caractérise"
+    Reservation ||--|| Unite : "réserve"
+    Reservation ||--o{ Paiement : "génère"
+    Reservation ||--|| Contrat : "donne lieu à"
+    Reservation ||--|| Financement : "peut avoir"
+    BanquePartenaire ||--o{ Financement : "propose"
+    Financement ||--o{ Echeance : "planifie"
+    Reservation ||--o{ EcheanceLoyer : "génère"
+    Reservation ||--o{ ReservationDocument : "requiert"
+    Financement ||--o{ FinancementDocument : "requiert"
+    Programme ||--o{ EtapeChantier : "suit"
+    EtapeChantier ||--o{ AvancementChantier : "évolue"
+    AvancementChantier ||--o{ PhotoChantier : "illustre"
+    Unite ||--o{ AvancementChantierUnite : "suivi individuel"
+    AvancementChantierUnite ||--o{ PhotoChantierUnite : "illustre"
+    User ||--o{ PasswordResetToken : "tokens reset"
+    User ||--o{ JournalAudit : "acteur"
+    Document }o--|| Reservation : "attaché à"
+
+    User {
+        uuid id PK
+        string email
+    }
+
+    Role {
+        uuid id PK
+        string code
+    }
+
+    Client {
+        uuid id PK
+        uuid user_id FK
+    }
+
+    Programme {
+        uuid id PK
+        string nom
+    }
+
+    Unite {
+        uuid id PK
+        uuid programme_id FK
+    }
+
+    Reservation {
+        uuid id PK
+        uuid client_id FK
+        uuid unite_id FK
+    }
+
+    Paiement {
+        uuid id PK
+        uuid reservation_id FK
+    }
+
+    Contrat {
+        uuid id PK
+        uuid reservation_id FK
+    }
+
+    Financement {
+        uuid id PK
+        uuid reservation_id FK
+    }
+
+    JournalAudit {
+        uuid id PK
+        uuid acteur_id FK
+    }

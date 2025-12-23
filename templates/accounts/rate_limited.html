@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Trop de tentatives - SCINDONGO Immo{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h3 class="mb-0">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Trop de tentatives
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <h4 class="alert-heading">
+                            <i class="fas fa-shield-alt"></i>
+                            Protection activée
+                        </h4>
+                        <p class="mb-0">
+                            Vous avez effectué trop de tentatives en peu de temps. 
+                            Par mesure de sécurité, votre accès a été temporairement limité.
+                        </p>
+                    </div>
+                    
+                    <div class="my-4">
+                        <h5>🔒 Pourquoi cette restriction ?</h5>
+                        <p>
+                            Cette protection automatique nous permet de :
+                        </p>
+                        <ul>
+                            <li>Protéger votre compte contre les tentatives de piratage</li>
+                            <li>Prévenir les abus et le spam</li>
+                            <li>Garantir la stabilité du service pour tous les utilisateurs</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <h5>⏱️ Que faire maintenant ?</h5>
+                        <ul class="mb-0">
+                            <li><strong>Attendez quelques minutes</strong> avant de réessayer</li>
+                            <li>Le blocage est <strong>temporaire</strong> (généralement 15 minutes)</li>
+                            <li>Vérifiez que vous utilisez les bonnes informations</li>
+                            <li>Si le problème persiste, contactez notre support</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="my-4">
+                        <h5>💡 Conseils de sécurité</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card bg-light mb-3">
+                                    <div class="card-body">
+                                        <h6 class="card-title">
+                                            <i class="fas fa-key text-primary"></i>
+                                            Mot de passe oublié ?
+                                        </h6>
+                                        <p class="card-text small">
+                                            Utilisez la fonction "Mot de passe oublié" plutôt que de tenter plusieurs connexions.
+                                        </p>
+                                        <a href="{% url 'reset_password_request' %}" class="btn btn-sm btn-outline-primary">
+                                            Réinitialiser mon mot de passe
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card bg-light mb-3">
+                                    <div class="card-body">
+                                        <h6 class="card-title">
+                                            <i class="fas fa-envelope text-success"></i>
+                                            Email incorrect ?
+                                        </h6>
+                                        <p class="card-text small">
+                                            Vérifiez que vous utilisez l'adresse email avec laquelle vous vous êtes inscrit.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'home' %}" class="btn btn-primary">
+                            <i class="fas fa-home"></i>
+                            Retour à l'accueil
+                        </a>
+                        <a href="{% url 'login' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-sign-in-alt"></i>
+                            Essayer de se connecter
+                        </a>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i>
+                            Besoin d'aide ? Contactez-nous : 
+                            <a href="mailto:support@scindongo.com">support@scindongo.com</a>
+                        </small>
+                    </div>
+                </div>
+                <div class="card-footer text-muted">
+                    <small>
+                        <i class="fas fa-clock"></i>
+                        {% if retry_after %}
+                            Réessayez dans environ {{ retry_after|floatformat:0 }} secondes
+                        {% else %}
+                            Veuillez patienter quelques minutes avant de réessayer
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+            
+            <div class="mt-4 text-center">
+                <div class="alert alert-secondary">
+                    <strong>📞 Support technique :</strong>
+                    <p class="mb-0">
+                        Si vous pensez qu'il s'agit d'une erreur ou si le problème persiste,
+                        n'hésitez pas à contacter notre équipe support qui se fera un plaisir de vous aider.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card.border-warning {
+    border-width: 2px;
+}
+
+.card-footer {
+    background-color: #fff3cd;
+    border-top: 1px solid #ffc107;
+}
+</style>
+{% endblock %}

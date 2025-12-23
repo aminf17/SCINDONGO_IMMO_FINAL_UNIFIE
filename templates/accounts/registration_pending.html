@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Vérification de votre email - SCINDONGO Immo{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-success text-white text-center py-4">
+                    <i class="fas fa-envelope-open-text fa-3x mb-3"></i>
+                    <h2 class="mb-0">📧 Vérifiez votre adresse email</h2>
+                </div>
+                <div class="card-body p-5">
+                    <div class="alert alert-success text-center" role="alert">
+                        <h4 class="alert-heading">✅ Inscription réussie !</h4>
+                        <hr>
+                        <p class="mb-0">
+                            Un email de vérification a été envoyé à <strong>{{ user.email }}</strong>
+                        </p>
+                    </div>
+
+                    <div class="mt-4">
+                        <h5><i class="fas fa-list-check"></i> Prochaines étapes :</h5>
+                        <ol class="list-group list-group-numbered mt-3">
+                            <li class="list-group-item">
+                                <strong>Consultez votre boîte email</strong>
+                                <p class="mb-0 text-muted small">Vérifiez également vos spams/courrier indésirable</p>
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Cliquez sur le lien de vérification</strong>
+                                <p class="mb-0 text-muted small">Le lien est valide pendant 24 heures</p>
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Connectez-vous à votre compte</strong>
+                                <p class="mb-0 text-muted small">Une fois votre email vérifié, vous pourrez vous connecter</p>
+                            </li>
+                        </ol>
+                    </div>
+
+                    <div class="alert alert-info mt-4">
+                        <i class="fas fa-info-circle"></i> <strong>Email non reçu ?</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Vérifiez vos spams/courrier indésirable</li>
+                            <li>Vérifiez que l'adresse email est correcte</li>
+                            <li>Patientez quelques minutes (délai de livraison)</li>
+                        </ul>
+                    </div>
+
+                    <div class="mt-4 text-center">
+                        <form method="POST" action="{% url 'resend_verification_email' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="email" value="{{ user.email }}">
+                            <button type="submit" class="btn btn-outline-primary">
+                                <i class="fas fa-paper-plane"></i> Renvoyer l'email de vérification
+                            </button>
+                        </form>
+                        <p class="text-muted small mt-2">Limité à 3 tentatives par heure</p>
+                    </div>
+
+                    <hr class="my-4">
+                    
+                    <div class="text-center">
+                        <a href="{% url 'login' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Retour à la connexion
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .list-group-numbered {
+        counter-reset: section;
+        list-style-type: none;
+    }
+    .list-group-numbered li::before {
+        counter-increment: section;
+        content: counter(section) ". ";
+        font-weight: bold;
+        color: #198754;
+    }
+</style>
+{% endblock %}

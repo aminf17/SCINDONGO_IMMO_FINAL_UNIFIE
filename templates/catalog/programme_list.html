@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="row mb-4 align-items-center">
+  <div class="col-md-6">
+    <h1 class="display-6 fw-bold">Programmes disponibles</h1>
+    <p class="lead text-muted">Découvrez nos projets immobiliers de qualité au Sénégal.</p>
+  </div>
+  <div class="col-md-3">
+    <form method="get" class="d-flex gap-2">
+      <input type="text" name="search" class="form-control form-control-sm" placeholder="Rechercher..." value="{{ request.GET.search }}">
+      <button type="submit" class="btn btn-primary btn-sm">🔍</button>
+    </form>
+  </div>
+  <div class="col-md-3 text-end">
+    {% if user.is_authenticated and user.is_admin_scindongo or user.is_commercial %}
+      <a href="{% url 'programme_create' %}" class="btn btn-success">
+        ➕ Ajouter un programme
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if programmes %}
+  <div class="row g-4">
+    {% for prog in programmes %}
+      <div class="col-lg-6">
+        <div class="card shadow-sm h-100 border-0">
+          {% if prog.image_principale %}
+            <img src="{{ prog.image_principale.url }}" class="card-img-top" alt="{{ prog.nom }}" style="height: 200px; object-fit: cover;">
+          {% else %}
+            <div class="bg-light" style="height: 200px; display: flex; align-items: center; justify-content: center;">
+              <span class="text-muted">🏢 Pas d'image</span>
+            </div>
+          {% endif %}
+          <div class="card-body">
+            <h5 class="card-title fw-bold text-primary">{{ prog.nom }}</h5>
+            <p class="card-text text-muted small">📍 {{ prog.adresse }}</p>
+            <p class="card-text">{{ prog.description|truncatewords:20 }}</p>
+                        <!-- Info statut -->
+            <div class="mb-3">
+              {% if prog.statut == 'actif' %}
+                <span class="badge bg-success">✓ Actif</span>
+              {% elif prog.statut == 'brouillon' %}
+                <span class="badge bg-warning text-dark">⏳ Brouillon</span>
+              {% else %}
+                <span class="badge bg-secondary">📦 Archivé</span>
+              {% endif %}
+              
+              {% if prog.type_operation == 'location' %}
+                <span class="badge bg-info">🏘️ Location</span>
+              {% else %}
+                <span class="badge bg-primary">🏠 Vente</span>
+              {% endif %}
+            </div>
+
+            <!-- Unités résumé -->
+            <div class="mb-3">
+              <small class="text-muted d-block">
+                <strong>📋 Unités :</strong> {{ prog.unites.count }} au total
+              </small>
+            </div>
+
+            <div class="d-flex gap-2">
+              <a href="{% url 'programme_detail' prog.pk %}" class="btn btn-primary btn-sm">
+                Voir le détail →
+              </a>
+              {% if user.is_authenticated and user.is_admin_scindongo or user.is_commercial %}
+                <a href="{% url 'programme_edit' prog.pk %}" class="btn btn-warning btn-sm">
+                  ✏️ Modifier
+                </a>
+                <form method="post" action="{% url 'programme_delete' prog.pk %}" style="display: inline;" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce programme ?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">🗑️ Supprimer</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="alert alert-info" role="alert">
+    <h5 class="alert-heading">Aucun programme disponible</h5>
+    <p class="mb-0">Revenez bientôt pour découvrir nos nouveaux projets.</p>
+  </div>
+{% endif %}
+
+{% endblock %}

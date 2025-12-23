@@ -1,0 +1,64 @@
+classDiagram
+    direction LR
+
+    class Client {
+        uuid id
+        string nom
+        string prenom
+        string email
+        string telephone
+        string adresse
+    }
+
+    class Reservation {
+        uuid id
+        datetime date_reservation
+        string statut
+        string type_operation
+        decimal acompte
+    }
+
+    class Contrat {
+        uuid id
+        string numero
+        string statut
+        date date_signature_client
+        date date_signature_scindongo
+    }
+
+    class Paiement {
+        uuid id
+        datetime date_paiement
+        decimal montant
+        string moyen
+        string statut
+        string type_paiement
+    }
+
+    class Financement {
+        uuid id
+        decimal montant
+        string statut
+        date? date_accord_banque
+    }
+
+    class Echeance {
+        uuid id
+        date date_echeance
+        decimal montant
+        string statut
+    }
+
+    class Unite {
+        uuid id
+        string reference
+        string statut
+        string type_operation
+    }
+
+    Client "1" -- "*" Reservation : effectue
+    Reservation "1" -- "1" Unite : porte_sur
+    Reservation "1" -- "1" Contrat : formalise_par
+    Reservation "1" -- "*" Paiement : genere
+    Reservation "1" -- "0..1" Financement : finance_par
+    Financement "1" -- "*" Echeance : decoupe_en

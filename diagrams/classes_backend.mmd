@@ -1,0 +1,179 @@
+classDiagram
+    class TimeStampedModel {
+        +uuid id
+        +datetime created_at
+        +datetime updated_at
+    }
+
+    class User {
+        +uuid id
+        +string email
+        +string password
+        +string telephone
+        +bool email_verified
+        +has_role(code): bool
+        +is_client: bool
+        +is_commercial: bool
+        +is_admin_scindongo: bool
+    }
+
+    class Role {
+        +uuid id
+        +string code
+        +string libelle
+    }
+
+    class Client {
+        +uuid id
+        +string nom
+        +string prenom
+        +string telephone
+        +string email
+        +string kyc_statut
+    }
+
+    class Programme {
+        +uuid id
+        +string nom
+        +string statut
+        +string type_operation
+        +is_vente(): bool
+        +is_location(): bool
+    }
+
+    class TypeBien {
+        +uuid id
+        +string code
+        +string libelle
+    }
+
+    class ModeleBien {
+        +uuid id
+        +string nom_marketing
+        +decimal surface_hab_m2
+        +string description
+    }
+
+    class Unite {
+        +uuid id
+        +string reference_lot
+        +decimal prix_ttc
+        +string statut_disponibilite
+        +get_statut_reel(): string
+    }
+
+    class Reservation {
+        +uuid id
+        +decimal acompte
+        +int duree_bail_mois
+        +string statut
+        +can_add_financement(): bool
+        +can_sign_contrat(): bool
+        +can_add_paiement(): bool
+        +can_cancel(): bool
+        +cancel(user, motif)
+        +is_vente(): bool
+        +is_location(): bool
+    }
+
+    class Contrat {
+        +uuid id
+        +string numero
+        +string statut
+        +date date_signature
+    }
+
+    class Paiement {
+        +uuid id
+        +decimal montant
+        +string moyen
+        +string statut
+        +string type_paiement
+    }
+
+    class BanquePartenaire {
+        +uuid id
+        +string nom
+        +string code_banque
+    }
+
+    class Financement {
+        +uuid id
+        +decimal montant
+        +string statut
+    }
+
+    class Echeance {
+        +uuid id
+        +date date_echeance
+        +decimal montant_total
+    }
+
+    class EcheanceLoyer {
+        +uuid id
+        +int numero_mois
+        +decimal montant
+        +date date_echeance
+        +bool is_payee()
+        +bool is_en_retard()
+    }
+
+    class ReservationDocument
+    class FinancementDocument
+
+    class EtapeChantier
+    class AvancementChantier
+    class PhotoChantier
+    class AvancementChantierUnite
+    class PhotoChantierUnite
+
+    class PasswordResetToken
+    class JournalAudit
+    class Document
+
+    TimeStampedModel <|-- User
+    TimeStampedModel <|-- Role
+    TimeStampedModel <|-- Client
+    TimeStampedModel <|-- Programme
+    TimeStampedModel <|-- TypeBien
+    TimeStampedModel <|-- ModeleBien
+    TimeStampedModel <|-- Unite
+    TimeStampedModel <|-- Reservation
+    TimeStampedModel <|-- Contrat
+    TimeStampedModel <|-- Paiement
+    TimeStampedModel <|-- BanquePartenaire
+    TimeStampedModel <|-- Financement
+    TimeStampedModel <|-- Echeance
+    TimeStampedModel <|-- EcheanceLoyer
+    TimeStampedModel <|-- ReservationDocument
+    TimeStampedModel <|-- FinancementDocument
+    TimeStampedModel <|-- EtapeChantier
+    TimeStampedModel <|-- AvancementChantier
+    TimeStampedModel <|-- PhotoChantier
+    TimeStampedModel <|-- AvancementChantierUnite
+    TimeStampedModel <|-- PhotoChantierUnite
+    TimeStampedModel <|-- PasswordResetToken
+    TimeStampedModel <|-- JournalAudit
+    TimeStampedModel <|-- Document
+
+    User "1" o-- "0..1" Client
+    User "1" o-- "0..*" Role : roles
+    Client "1" o-- "0..*" Reservation
+    Programme "1" o-- "0..*" Unite
+    TypeBien "1" o-- "0..*" ModeleBien
+    ModeleBien "1" o-- "0..*" Unite
+    Reservation "1" o-- "0..1" Contrat
+    Reservation "1" o-- "0..*" Paiement
+    Reservation "1" o-- "0..1" Financement
+    BanquePartenaire "1" o-- "0..*" Financement
+    Financement "1" o-- "0..*" Echeance
+    Reservation "1" o-- "0..*" EcheanceLoyer
+    Reservation "1" o-- "0..*" ReservationDocument
+    Financement "1" o-- "0..*" FinancementDocument
+    Programme "1" o-- "0..*" EtapeChantier
+    EtapeChantier "1" o-- "0..*" AvancementChantier
+    AvancementChantier "1" o-- "0..*" PhotoChantier
+    Unite "1" o-- "0..*" AvancementChantierUnite
+    AvancementChantierUnite "1" o-- "0..*" PhotoChantierUnite
+    User "1" o-- "0..*" PasswordResetToken
+    User "1" o-- "0..*" JournalAudit : acteur

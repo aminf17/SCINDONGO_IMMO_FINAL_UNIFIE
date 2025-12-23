@@ -1,0 +1,36 @@
+classDiagram
+    direction LR
+
+    class BanquePartenaire {
+        uuid id
+        string nom
+        string code_banque
+        string contact
+    }
+
+    class Financement {
+        uuid id
+        decimal montant
+        string statut
+        int duree_mois
+        float taux_interet
+    }
+
+    class Echeance {
+        uuid id
+        date date_echeance
+        decimal montant_principal
+        decimal montant_interets
+        string statut
+    }
+
+    class Reservation {
+        uuid id
+        datetime date_reservation
+        string statut
+        string type_operation
+    }
+
+    BanquePartenaire "1" -- "*" Financement : propose
+    Financement "1" -- "*" Echeance : decoupe_en
+    Reservation "1" -- "0..1" Financement : est_financee_par

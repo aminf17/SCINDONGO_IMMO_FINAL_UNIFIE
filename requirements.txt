@@ -1,0 +1,16 @@
+Django>=5.0
+psycopg2-binary>=2.9
+gunicorn
+python-dotenv
+Pillow
+djangorestframework
+djangorestframework-simplejwt
+django-cors-headers
+django-filter
+django-widget-tweaks==1.5.0
+django-redis>=5.4.0
+redis>=5.0.0
+python-dateutil>=2.8.0
+reportlab>=4.2.0
+django-ratelimit==4.1.0
+dnspython>=2.4.0

@@ -1,0 +1,30 @@
+usecaseDiagram
+    actor Client
+    actor Commercial
+    actor Admin
+
+    rectangle "SCINDONGO Immo" {
+        Client --> (Créer un compte)
+        Client --> (Se connecter)
+        Client --> (Vérifier son email)
+        Client --> (Réinitialiser mot de passe)
+        Client --> (Consulter programmes)
+        Client --> (Rechercher unités)
+        Client --> (Faire une réservation)
+        Client --> (Payer acompte / loyer)
+        Client --> (Consulter contrat)
+        Client --> (Suivre avancement de son bien)
+
+        Commercial --> (Créer un programme)
+        Commercial --> (Gérer unités)
+        Commercial --> (Valider réservation)
+        Commercial --> (Générer contrat)
+        Commercial --> (Valider paiements)
+        Commercial --> (Valider documents KYC)
+        Commercial --> (Valider dossier de financement)
+
+        Admin --> (Gérer utilisateurs)
+        Admin --> (Attribuer rôles)
+        Admin --> (Consulter journal d’audit)
+        Admin --> (Configurer sécurité)
+    }

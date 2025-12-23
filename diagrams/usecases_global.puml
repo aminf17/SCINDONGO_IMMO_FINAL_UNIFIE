@@ -1,0 +1,49 @@
+@startuml
+left to right direction
+actor Client
+actor Commercial
+actor "Administrateur SCINDONGO" as Admin
+
+rectangle "Plateforme SCINDONGO Immo" {
+  usecase "Consulter programmes et unités" as UC_ConsulterCatalogue
+  usecase "Créer un compte / S'authentifier" as UC_Auth
+  usecase "Réserver une unité" as UC_Reserver
+  usecase "Payer un acompte" as UC_PayerAcompte
+  usecase "Payer une échéance de loyer" as UC_PayerEcheance
+  usecase "Suivre ses réservations" as UC_SuivreReservations
+  usecase "Consulter historique des paiements" as UC_HistoPaiements
+  usecase "Demander réinitialisation mot de passe" as UC_DemanderReset
+  usecase "Confirmer réinitialisation mot de passe" as UC_ConfirmerReset
+
+  usecase "Consulter réservations en attente" as UC_ResaEnAttente
+  usecase "Valider un paiement" as UC_ValiderPaiement
+  usecase "Gérer les unités" as UC_GererUnites
+  usecase "Suivre échéances de loyer" as UC_SuivreEcheances
+
+  usecase "Gérer les utilisateurs et rôles" as UC_GererUsers
+  usecase "Gérer les programmes et unités" as UC_GererProgrammes
+  usecase "Gérer les banques partenaires" as UC_GererBanques
+  usecase "Consulter le journal d'audit" as UC_Audit
+}
+
+Client --> UC_ConsulterCatalogue
+Client --> UC_Auth
+Client --> UC_Reserver
+Client --> UC_PayerAcompte
+Client --> UC_PayerEcheance
+Client --> UC_SuivreReservations
+Client --> UC_HistoPaiements
+Client --> UC_DemanderReset
+Client --> UC_ConfirmerReset
+
+Commercial --> UC_ResaEnAttente
+Commercial --> UC_ValiderPaiement
+Commercial --> UC_GererUnites
+Commercial --> UC_SuivreEcheances
+
+Admin --> UC_GererUsers
+Admin --> UC_GererProgrammes
+Admin --> UC_GererBanques
+Admin --> UC_Audit
+
+@enduml

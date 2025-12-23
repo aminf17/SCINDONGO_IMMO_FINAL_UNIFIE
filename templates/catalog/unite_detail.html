@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- Breadcrumbs -->
+{% with breadcrumbs_list="Accueil,Programmes,Programme,Unité" %}
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-decoration-none">Accueil</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'programme_list' %}" class="text-decoration-none">Programmes</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'programme_detail' unite.programme.pk %}" class="text-decoration-none">{{ unite.programme.nom }}</a></li>
+      <li class="breadcrumb-item active">Unité {{ unite.reference_lot }}</li>
+    </ol>
+  </nav>
+{% endwith %}
+
+<!-- Header Unité -->
+<div class="row mb-4">
+  <div class="col-md-7">
+    <h1 class="display-5 fw-bold">Unité {{ unite.reference_lot }}</h1>
+    
+    <!-- Infos programme et modèle -->
+    <div class="mb-4">
+      <p class="mb-2"><strong>🏢 Programme :</strong> <a href="{% url 'programme_detail' unite.programme.pk %}" class="text-decoration-none">{{ unite.programme.nom }}</a></p>
+      <p class="mb-2"><strong>📐 Modèle :</strong> {{ unite.modele_bien.nom_marketing }}</p>
+      <p class="mb-2"><strong>📍 Adresse :</strong> {{ unite.programme.adresse }}</p>
+    </div>
+
+    <!-- Infos détail -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6">
+        <div class="card border-0 bg-light">
+          <div class="card-body">
+            <small class="text-muted">Prix TTC</small>
+            <h4 class="text-success fw-bold">{{ unite.prix_ttc|default:"N/A" }} FCFA</h4>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="card border-0 bg-light">
+          <div class="card-body">
+            <small class="text-muted">Surface habitable</small>
+            <h4 class="text-primary fw-bold">{{ unite.modele_bien.surface_hab_m2|default:"N/A" }} m²</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statut -->
+    <div class="mb-4">
+      <strong>État de l'unité :</strong>
+      {% with statut_reel=unite.get_statut_reel %}
+        {% if statut_reel == 'disponible' %}
+          <span class="badge bg-success fs-6">✓ Disponible à la réservation</span>
+        {% elif statut_reel == 'reserve' %}
+          <span class="badge bg-warning text-dark fs-6">⏳ Réservée</span>
+        {% elif statut_reel == 'vendu' %}
+          <span class="badge bg-danger fs-6">✕ Vendue</span>
+        {% else %}
+          <span class="badge bg-secondary fs-6">📦 {{ unite.get_statut_disponibilite_display }}</span>
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    <!-- Caractéristiques -->
+    {% if unite.caracteristiques %}
+      <div class="card border-0 bg-light mb-4">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Caractéristiques</h5>
+          <p class="card-text">{{ unite.caracteristiques|linebreaks }}</p>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Boutons d'action -->
+    <div class="d-grid gap-2 mb-4">
+      {% if unite.statut_disponibilite == 'disponible' %}
+        {% if user.is_authenticated %}
+          <a href="{% url 'reserve_unite' unite.pk %}" class="btn btn-primary btn-lg">
+            🔖 Réserver cette unité
+          </a>
+        {% else %}
+          <a href="{% url 'reserve_unite' unite.pk %}" class="btn btn-primary btn-lg">
+            🔖 Réserver cette unité
+          </a>
+        {% endif %}
+      {% else %}
+        <button class="btn btn-secondary btn-lg" disabled>
+          Cette unité n'est pas disponible à la réservation
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Images et carte -->
+  <div class="col-md-5">
+    {% if unite.image %}
+      <img src="{{ unite.image.url }}" class="img-fluid rounded shadow-sm mb-4" alt="{{ unite.reference_lot }}" style="max-height: 400px; width: 100%; object-fit: cover;">
+    {% else %}
+      <div class="bg-light rounded shadow-sm mb-4 d-flex align-items-center justify-content-center" style="height: 300px;">
+        <span class="text-muted">📦 Pas d'image disponible</span>
+      </div>
+    {% endif %}
+    
+    {% if unite.gps_lat and unite.gps_lng %}
+      <!-- Carte de localisation -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <h6 class="mb-0">📍 Localisation GPS</h6>
+        </div>
+        <div class="card-body p-0">
+          <div id="unite-map" style="height: 400px; width: 100%;"></div>
+        </div>
+        <div class="card-footer bg-light">
+          <small class="text-muted">
+            📌 {{ unite.gps_lat }}, {{ unite.gps_lng }}
+          </small>
+          <a href="https://www.google.com/maps/search/?api=1&query={{ unite.gps_lat|stringformat:"f" }},{{ unite.gps_lng|stringformat:"f" }}" 
+             target="_blank" 
+             class="btn btn-sm btn-outline-primary float-end">
+            🗺️ Ouvrir dans Google Maps
+          </a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Section supplémentaire -->
+<hr class="my-5">
+<div class="row mb-4">
+  <div class="col-md-12">
+    <h3 class="mb-3">ℹ️ Informations supplémentaires</h3>
+    <div class="alert alert-info" role="alert">
+      <p class="mb-0">
+        Pour réserver cette unité ou obtenir plus d'informations, connectez-vous à votre compte 
+        ou <a href="{% url 'register' %}" class="alert-link">créez un compte</a>.
+      </p>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+  {% if unite.gps_lat and unite.gps_lng %}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        // S'assurer que les coordonnées sont bien des nombres avec point décimal
+        const lat = parseFloat("{{ unite.gps_lat|stringformat:'f' }}".replace(',', '.'));
+        const lng = parseFloat("{{ unite.gps_lng|stringformat:'f' }}".replace(',', '.'));
+        const lotRef = "{{ unite.reference_lot }}";
+        const programName = "{{ unite.programme.nom }}";
+        const prix = "{{ unite.prix_ttc|floatformat:0 }} FCFA";
+        
+        console.log("Coordonnées unité:", lat, lng); // Debug
+        
+        // Vérifier que les coordonnées sont valides
+        if (isNaN(lat) || isNaN(lng)) {
+          console.error("Coordonnées GPS invalides:", lat, lng);
+          document.getElementById('unite-map').innerHTML = '<div class="alert alert-warning m-3">Coordonnées GPS invalides</div>';
+          return;
+        }
+        
+        try {
+          // Initialiser la carte avec meilleur zoom
+          const map = L.map('unite-map').setView([lat, lng], 16);
+          
+          // Tuiles OpenStreetMap avec labels français
+          L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+            maxZoom: 20,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          }).addTo(map);
+          
+          // Icône personnalisée pour le marker
+          const customIcon = L.icon({
+            iconUrl: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDMyIDQwIj48cGF0aCBmaWxsPSIjREMyNjI2IiBkPSJNMTYgMEMxMC4wNiAwIDUuMjUgNC44MSA1LjI1IDEwLjc1YzAgOC4wNiAxMC43NSAyOS4yNSAxMC43NSAyOS4yNXMxMC43NS0yMS4xOSAxMC43NS0yOS4yNUMyNi43NSA0LjgxIDIxLjk0IDAgMTYgMHptMCAxNWMtMi4zNCAwLTQuMjUtMS45MS00LjI1LTQuMjVTMTMuNjYgNi41IDE2IDYuNXM0LjI1IDEuOTEgNC4yNSA0LjI1UzE4LjM0IDE1IDE2IDE1eiIvPjwvc3ZnPg==',
+            iconSize: [32, 40],
+            iconAnchor: [16, 40],
+            popupAnchor: [0, -40]
+          });
+          
+          // Ajouter marker avec popup enrichi
+          const marker = L.marker([lat, lng], { icon: customIcon }).addTo(map);
+          marker.bindPopup(`
+            <div style="text-align: center; min-width: 200px;">
+              <h6 class="mb-2"><strong>🏠 ${lotRef}</strong></h6>
+              <p class="mb-1"><small>${programName}</small></p>
+              <p class="mb-2"><strong class="text-success">${prix}</strong></p>
+              <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" 
+                 target="_blank" 
+                 class="btn btn-sm btn-primary">
+                🧭 Itinéraire
+              </a>
+            </div>
+          `).openPopup();
+          
+          // Ajouter cercle de rayon 500m pour montrer la zone
+          L.circle([lat, lng], {
+            color: '#DC2626',
+            fillColor: '#DC2626',
+            fillOpacity: 0.1,
+            radius: 500
+          }).addTo(map).bindTooltip('Rayon 500m', { permanent: false, direction: 'top' });
+          
+          // Ajouter contrôle de zoom
+          L.control.scale({ imperial: false, metric: true }).addTo(map);
+          
+          console.log("Carte unité initialisée avec succès");
+        } catch (error) {
+          console.error("Erreur initialisation carte:", error);
+          document.getElementById('unite-map').innerHTML = '<div class="alert alert-danger m-3">Erreur de chargement de la carte</div>';
+        }
+      });
+    </script>
+  {% endif %}
+{% endblock %}

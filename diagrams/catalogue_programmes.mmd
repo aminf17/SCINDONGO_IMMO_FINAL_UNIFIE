@@ -1,0 +1,67 @@
+classDiagram
+    direction LR
+
+    class Programme {
+        uuid id
+        string code
+        string nom
+        string ville
+        string adresse
+        string statut
+        date date_lancement
+        date? date_livraison_prevue
+    }
+
+    class TypeBien {
+        uuid id
+        string code
+        string libelle
+        string categorie
+    }
+
+    class ModeleBien {
+        uuid id
+        string reference
+        string libelle
+        float surface_hab_m2
+        float? surface_annexe_m2
+        decimal prix_ttc
+    }
+
+    class Unite {
+        uuid id
+        string reference
+        string etage
+        string batiment
+        string statut
+        string type_operation
+    }
+
+    class EtapeChantier {
+        uuid id
+        string code
+        string libelle
+        int ordre
+    }
+
+    class AvancementChantier {
+        uuid id
+        date date_avancement
+        int progression_pourcent
+        string commentaire
+    }
+
+    class PhotoChantier {
+        uuid id
+        string image
+        string legende
+    }
+
+    Programme "1" -- "*" TypeBien : propose
+    TypeBien "1" -- "*" ModeleBien : decline
+    Programme "1" -- "*" Unite : contient
+    ModeleBien "1" -- "*" Unite : declenche_prix
+
+    Programme "1" -- "*" EtapeChantier : est_decoupe_en
+    EtapeChantier "1" -- "*" AvancementChantier : suit
+    AvancementChantier "1" -- "*" PhotoChantier : illustre

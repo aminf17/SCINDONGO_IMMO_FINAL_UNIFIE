@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant C as Client
+    participant FE as Frontend
+    participant API as Django API
+    participant DB as PostgreSQL
+    participant AUDIT as JournalAudit
+
+    C->>FE: Sélectionne une unité disponible
+    FE->>API: POST /api/reservations/
+    API->>DB: Vérifier Unité.disponible
+    DB-->>API: OK
+    API->>DB: Créer Reservation (EN_COURS)
+    API->>AUDIT: Log "reservation_create"
+    API-->>FE: 201 Created (Reservation)
+
+    C->>FE: Clique "Payer acompte"
+    FE->>API: POST /api/paiements/ (type_paiement=ACOMPTE)
+    API->>DB: Créer Paiement (ENREGISTRE)
+    API->>DB: Mettre à jour Reservation (CONFIRMEE si conditions OK)
+    API->>AUDIT: Log "payment_create"
+    API-->>FE: 201 Created

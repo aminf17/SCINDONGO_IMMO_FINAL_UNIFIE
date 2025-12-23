@@ -1,0 +1,694 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Détail Réservation - Commercial{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>📋 Détail de la Réservation</h2>
+        <a href="{% url 'commercial_reservation_list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Retour à la Liste
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row">
+        <!-- Informations Réservation -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">📌 Informations Réservation</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="fw-bold">ID Réservation:</td>
+                            <td><code>{{ reservation.id }}</code></td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Client:</td>
+                            <td>{{ reservation.client.prenom }} {{ reservation.client.nom }}<br>
+                                <small class="text-muted">{{ reservation.client.email }}</small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Unité:</td>
+                            <td>{{ reservation.unite.reference }}<br>
+                                <small class="text-muted">{{ reservation.unite.programme.nom }}</small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Prix Unité:</td>
+                            <td><strong>{{ reservation.unite.prix_ttc|floatformat:0 }} FCFA</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Acompte:</td>
+                            <td>{{ reservation.acompte|floatformat:0 }} FCFA</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Statut:</td>
+                            <td>
+                                <span class="badge bg-{% if reservation.statut == 'confirmee' %}success{% elif reservation.statut == 'en_cours' %}info{% elif reservation.statut == 'annulee' %}danger{% else %}warning{% endif %} fs-6">
+                                    {{ reservation.get_statut_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Date Réservation:</td>
+                            <td>{{ reservation.date_reservation|date:"d/m/Y" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Informations Client -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">👤 Informations Client</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="fw-bold">Nom Complet:</td>
+                            <td>{{ reservation.client.prenom }} {{ reservation.client.nom }}</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Email:</td>
+                            <td><a href="mailto:{{ reservation.client.email }}">{{ reservation.client.email }}</a></td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Téléphone:</td>
+                            <td>{{ reservation.client.telephone }}</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">KYC Statut:</td>
+                            <td>
+                                {% if reservation.client.kyc_statut %}
+                                    <span class="badge bg-{% if reservation.client.kyc_statut == 'vérifiée' %}success{% else %}warning{% endif %}">
+                                        {{ reservation.client.kyc_statut }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-warning">Non renseigné</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Nombre Réservations:</td>
+                            <td>{{ reservation.client.reservations.count }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📄 DOCUMENTS SECTION -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">📄 Documents du Client</h5>
+                </div>
+                <div class="card-body">
+                    
+                    <!-- Status Global -->
+                    <div class="alert {% if documents_complete %}alert-success{% elif missing_documents %}alert-danger{% else %}alert-info{% endif %} mb-4">
+                        {% if documents_complete %}
+                            ✅ <strong>Tous les documents sont validés!</strong>
+                        {% elif missing_documents %}
+                            ❌ <strong>Documents manquants ou en attente:</strong>
+                            <ul class="mb-0 mt-2">
+                                {% for doc_type in missing_documents %}
+                                    <li>{{ doc_type.label }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            ⏳ <strong>Documents en cours de validation</strong>
+                        {% endif %}
+                    </div>
+
+                    <!-- Tableau Documents -->
+                    <div class="table-responsive mb-4">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Statut</th>
+                                    <th>Uploadé le</th>
+                                    <th>Vérifié par</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for doc in documents %}
+                                    <tr>
+                                        <td class="fw-bold">
+                                            {% if doc.document_type == 'cni' %}🪪{% elif doc.document_type == 'photo' %}📸{% else %}🏠{% endif %}
+                                            {{ doc.get_document_type_display }}
+                                        </td>
+                                        <td>
+                                            {% if doc.statut == 'valide' %}
+                                                <span class="badge bg-success">✅ Validé</span>
+                                            {% elif doc.statut == 'rejete' %}
+                                                <span class="badge bg-danger">❌ Rejeté</span>
+                                            {% else %}
+                                                <span class="badge bg-warning text-dark">⏳ En attente</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ doc.created_at|date:"d/m/Y à H:i" }}</td>
+                                        <td>
+                                            {% if doc.verifie_par %}
+                                                <small>{{ doc.verifie_par.get_short_name }}</small><br>
+                                                <small class="text-muted">{{ doc.verifie_le|date:"d/m/Y" }}</small>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <!-- Télécharger -->
+                                                <a href="{{ doc.fichier.url }}" target="_blank" class="btn btn-outline-primary btn-sm" title="Télécharger">
+                                                    <i class="fas fa-download"></i>
+                                                </a>
+                                                
+                                                <!-- Valider -->
+                                                {% if doc.statut != 'valide' %}
+                                                    <a href="{% url 'commercial_document_validate' doc.id %}" class="btn btn-outline-success btn-sm" title="Valider ce document" onclick="return confirm('Valider ce document?')">
+                                                        <i class="fas fa-check"></i> Valider
+                                                    </a>
+                                                {% endif %}
+                                                
+                                                <!-- Rejeter -->
+                                                {% if doc.statut != 'rejete' %}
+                                                    <a href="{% url 'commercial_document_reject' doc.id %}" class="btn btn-outline-danger btn-sm" title="Rejeter ce document">
+                                                        <i class="fas fa-times"></i> Rejeter
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <i class="fas fa-inbox fs-4 mb-2 d-block"></i>
+                                            Aucun document uploadé par le client
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 💬 MESSAGE AU CLIENT SECTION -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">💬 Envoyer un Message au Client</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        Utilisez ce formulaire pour communiquer directement avec le client concernant sa réservation, ses documents ou toute autre information importante.
+                    </p>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="send_message">
+                        
+                        <div class="mb-3">
+                            <label for="messageText" class="form-label">Votre Message</label>
+                            <textarea class="form-control" id="messageText" name="message" rows="5" 
+                                      placeholder="Saisissez votre message au client..." 
+                                      required></textarea>
+                            <small class="text-muted d-block mt-2">
+                                💡 Exemples: Document rejeté, infos manquantes, prochaines étapes, etc.
+                            </small>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="reset" class="btn btn-outline-secondary">
+                                <i class="fas fa-redo"></i> Réinitialiser
+                            </button>
+                            <button type="submit" class="btn btn-info text-white">
+                                <i class="fas fa-paper-plane"></i> Envoyer le Message
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Box -->
+        <div class="col-lg-4">
+            <div class="card bg-light">
+                <div class="card-header">
+                    <h6 class="mb-0">📋 Résumé</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <strong>Client:</strong> {{ reservation.client.prenom }} {{ reservation.client.nom }}
+                    </p>
+                    <p class="mb-2">
+                        <strong>Email:</strong> <a href="mailto:{{ reservation.client.email }}">{{ reservation.client.email }}</a>
+                    </p>
+                    <p class="mb-2">
+                        <strong>Statut Documents:</strong> 
+                        {% if documents_complete %}
+                            <span class="badge bg-success">✅ Complet</span>
+                        {% else %}
+                            <span class="badge bg-warning">⏳ Incomplet</span>
+                        {% endif %}
+                    </p>
+                    <hr>
+                    <p class="text-muted small mb-0">
+                        💡 Les messages seront archivés à titre de preuve de communication avec le client.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">⚙️ Actions Disponibles</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- Créer Contrat -->
+                        <div class="col-md-4 mb-3">
+                            {% if can_sign_contrat %}
+                                <a href="{% url 'commercial_contrat_create' reservation.id %}" class="btn btn-lg btn-warning w-100">
+                                    <i class="fas fa-file-contract"></i><br>
+                                    Créer Contrat
+                                </a>
+                            {% else %}
+                                {% if reservation.contrat %}
+                                    <a href="{% url 'commercial_contrat_update' reservation.id %}" class="btn btn-lg btn-warning w-100">
+                                        <i class="fas fa-edit"></i><br>
+                                        Modifier le Contrat
+                                    </a>
+                                {% else %}
+                                    <button class="btn btn-lg btn-secondary w-100" disabled>
+                                        <i class="fas fa-check-circle"></i><br>
+                                        Contrat Existant
+                                    </button>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+
+                        <!-- Valider Paiements -->
+                        <div class="col-md-4 mb-3">
+                            <a href="{% url 'commercial_payment_validation_list' %}?reservation={{ reservation.id }}" class="btn btn-lg btn-info w-100">
+                                <i class="fas fa-check-double"></i><br>
+                                Valider les Paiements
+                            </a>
+                        </div>
+
+                        <!-- Annuler Réservation -->
+                        <div class="col-md-4 mb-3">
+                            {% if reservation.can_cancel %}
+                                <button type="button" class="btn btn-lg btn-danger w-100" data-bs-toggle="modal" data-bs-target="#cancelReservationModal">
+                                    <i class="fas fa-times-circle"></i><br>
+                                    Annuler Réservation
+                                </button>
+                            {% else %}
+                                <button class="btn btn-lg btn-secondary w-100" disabled title="Impossible d'annuler (contrat signé ou déjà annulée)">
+                                    <i class="fas fa-ban"></i><br>
+                                    Annulation Impossible
+                                </button>
+                            {% endif %}
+                        </div>
+
+                        <!-- Supprimer Réservation Annulée -->
+                        <div class="col-md-4 mb-3">
+                            {% if reservation.statut == 'annulee' %}
+                                <button type="button" class="btn btn-lg btn-dark w-100" data-bs-toggle="modal" data-bs-target="#deleteReservationModal">
+                                    <i class="fas fa-trash"></i><br>
+                                    Supprimer
+                                </button>
+                            {% else %}
+                                <button class="btn btn-lg btn-secondary w-100" disabled title="Seules les réservations annulées peuvent être supprimées">
+                                    <i class="fas fa-lock"></i><br>
+                                    Suppression Impossible
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Annulation Réservation -->
+    <div class="modal fade" id="cancelReservationModal" tabindex="-1" role="dialog" aria-labelledby="cancelReservationLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="cancelReservationLabel">
+                        <i class="fas fa-exclamation-triangle"></i> Annuler la Réservation
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <strong>⚠️ Attention !</strong><br>
+                        Vous êtes sur le point d'annuler la réservation de <strong>{{ reservation.client.prenom }} {{ reservation.client.nom }}</strong> pour l'unité <strong>{{ reservation.unite.reference_lot }}</strong>.
+                        <br><br>
+                        Cette action :
+                        <ul>
+                            <li>Rendra l'unité disponible pour d'autres clients</li>
+                            <li>Marquera les paiements comme rejetés</li>
+                            <li>Le client ne pourra plus modifier sa réservation</li>
+                        </ul>
+                    </div>
+                    <form id="cancelReservationForm">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="cancelMotif" class="form-label"><strong>Motif de l'annulation <span class="text-danger">*</span></strong></label>
+                            <textarea class="form-control" id="cancelMotif" name="motif" rows="4" placeholder="Expliquez la raison de l'annulation..." required></textarea>
+                            <small class="text-muted">Ce motif sera enregistré dans le journal d'audit</small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Annuler
+                    </button>
+                    <button type="button" class="btn btn-danger" id="confirmCancelBtn">
+                        <i class="fas fa-check"></i> Confirmer l'Annulation
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Suppression Réservation Annulée -->
+    <div class="modal fade" id="deleteReservationModal" tabindex="-1" role="dialog" aria-labelledby="deleteReservationLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title" id="deleteReservationLabel">
+                        <i class="fas fa-exclamation-triangle"></i> Supprimer la Réservation
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger">
+                        <strong>⚠️ Danger Zone !</strong><br>
+                        Vous êtes sur le point de <strong>SUPPRIMER DÉFINITIVEMENT</strong> la réservation de <strong>{{ reservation.client.prenom }} {{ reservation.client.nom }}</strong> pour l'unité <strong>{{ reservation.unite.reference_lot }}</strong>.
+                        <br><br>
+                        <span class="text-danger fw-bold">Cette action est IRRÉVERSIBLE.</span> La réservation sera complètement effacée de la base de données.
+                    </div>
+                    <p>
+                        <strong>Statut actuel:</strong> 
+                        <span class="badge bg-danger">{{ reservation.get_statut_display }}</span>
+                    </p>
+                    <p>
+                        <strong>Motif d'annulation:</strong><br>
+                        <code>{{ reservation.motif_annulation }}</code>
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Annuler
+                    </button>
+                    <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                        <i class="fas fa-trash"></i> Confirmer la Suppression
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Détails Financement et Contrat -->
+    <div class="row">
+        {% if reservation.financement %}
+            <div class="col-md-6 mb-4">
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">💰 Financement</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold">Banque:</td>
+                                <td>{{ reservation.financement.banque.nom }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Type:</td>
+                                <td>{{ reservation.financement.type }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Montant:</td>
+                                <td><strong>{{ reservation.financement.montant|floatformat:0 }} FCFA</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Statut:</td>
+                                <td>
+                                    <span class="badge bg-{% if reservation.financement.statut == 'accepte' %}success{% elif reservation.financement.statut == 'refuse' %}danger{% elif reservation.financement.statut == 'en_etude' %}info{% else %}warning{% endif %}">
+                                        {{ reservation.financement.get_statut_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+                        <a href="{% url 'commercial_financing_detail' reservation.financement.id %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-file-alt"></i> Voir les documents et statut
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if reservation.contrat %}
+            <div class="col-md-6 mb-4">
+                <div class="card border-warning">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">📄 Contrat</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold">Numéro:</td>
+                                <td><code>{{ reservation.contrat.numero }}</code></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Statut:</td>
+                                <td>
+                                    <span class="badge bg-{% if reservation.contrat.statut == 'signe' %}success{% elif reservation.contrat.statut == 'annule' %}danger{% else %}warning{% endif %}">
+                                        {{ reservation.contrat.get_statut_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% if reservation.contrat.signe_le %}
+                                <tr>
+                                    <td class="fw-bold">Signé le:</td>
+                                    <td>{{ reservation.contrat.signe_le|date:"d/m/Y" }}</td>
+                                </tr>
+                            {% endif %}
+                            {% if reservation.contrat.pdf %}
+                                <tr>
+                                    <td class="fw-bold">PDF:</td>
+                                    <td><a href="{{ reservation.contrat.pdf.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-download"></i> Télécharger
+                                    </a></td>
+                                </tr>
+                            {% endif %}
+                        </table>
+                        
+                        <!-- Boutons OTP -->
+                        {% if reservation.contrat.statut == 'brouillon' %}
+                            <div class="d-flex gap-2">
+                                <form method="post" action="{% url 'commercial_generate_otp' reservation.contrat.id %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="fas fa-lock"></i> Générer OTP
+                                    </button>
+                                </form>
+                                <a href="{% url 'commercial_contrat_update' reservation.id %}" class="btn btn-sm btn-outline-warning">
+                                    <i class="fas fa-edit"></i> Mettre à jour
+                                </a>
+                            </div>
+                        {% else %}
+                            <a href="{% url 'commercial_contrat_update' reservation.id %}" class="btn btn-sm btn-outline-warning">
+                                <i class="fas fa-edit"></i> Mettre à jour
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Paiements -->
+    {% if reservation.paiements.all %}
+        <div class="row">
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">💳 Paiements Enregistrés</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Montant</th>
+                                        <th>Moyen</th>
+                                        <th>Source</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for paiement in reservation.paiements.all %}
+                                        <tr>
+                                            <td>{{ paiement.date_paiement|date:"d/m/Y" }}</td>
+                                            <td><strong>{{ paiement.montant|floatformat:0 }} FCFA</strong></td>
+                                            <td>{{ paiement.get_moyen_display }}</td>
+                                            <td>{{ paiement.source }}</td>
+                                            <td>
+                                                <span class="badge bg-{% if paiement.statut == 'valide' %}success{% elif paiement.statut == 'rejete' %}danger{% else %}warning{% endif %}">
+                                                    {{ paiement.get_statut_display }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const confirmBtn = document.getElementById('confirmCancelBtn');
+    if (confirmBtn) {
+        confirmBtn.addEventListener('click', function() {
+            const motif = document.getElementById('cancelMotif').value.trim();
+            
+            if (!motif) {
+                alert('Veuillez saisir le motif de l\'annulation.');
+                return;
+            }
+            
+            if (confirm('Êtes-vous sûr de vouloir annuler cette réservation? Cette action est irréversible.')) {
+                // Récupérer le CSRF token
+                const csrfTokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
+                const csrfToken = csrfTokenElement ? csrfTokenElement.value : '';
+                
+                // Désactiver le bouton et afficher un loading
+                confirmBtn.disabled = true;
+                confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Annulation en cours...';
+                
+                // Envoyer la requête API
+                fetch(`/api/reservations/{{ reservation.id }}/cancel/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken,
+                    },
+                    body: JSON.stringify({ motif: motif })
+                })
+                .then(response => {
+                    if (response.ok) {
+                        return response.json();
+                    } else if (response.status === 401) {
+                        throw new Error('Vous n\'êtes pas authentifié. Veuillez vous reconnecter.');
+                    } else if (response.status === 403) {
+                        throw new Error('Vous n\'avez pas les permissions pour annuler cette réservation.');
+                    } else if (response.status === 400) {
+                        return response.json().then(data => {
+                            throw new Error(data.detail || data.motif || 'Erreur de validation');
+                        });
+                    } else {
+                        throw new Error('Erreur serveur: ' + response.status);
+                    }
+                })
+                .then(data => {
+                    alert('✅ Réservation annulée avec succès!');
+                    location.reload();
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    alert('❌ Erreur: ' + error.message);
+                    confirmBtn.disabled = false;
+                    confirmBtn.innerHTML = '<i class="fas fa-check"></i> Confirmer l\'Annulation';
+                });
+            }
+        });
+    }
+    
+    // Gestion suppression réservation annulée
+    const deleteBtn = document.getElementById('confirmDeleteBtn');
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', function() {
+            if (confirm('⚠️ Êtes-vous ABSOLUMENT sûr? Cette action est IRRÉVERSIBLE et supprimera complètement la réservation.')) {
+                // Récupérer le CSRF token
+                const csrfTokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
+                const csrfToken = csrfTokenElement ? csrfTokenElement.value : '';
+                
+                // Désactiver le bouton
+                deleteBtn.disabled = true;
+                deleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Suppression en cours...';
+                
+                // Envoyer la requête API
+                fetch(`/api/reservations/{{ reservation.id }}/delete-cancelled/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken,
+                    }
+                })
+                .then(response => {
+                    if (response.status === 204 || response.ok) {
+                        alert('✅ Réservation supprimée avec succès!');
+                        window.location.href = '{% url "commercial_reservation_list" %}';
+                    } else if (response.status === 401) {
+                        throw new Error('Vous n\'êtes pas authentifié. Veuillez vous reconnecter.');
+                    } else if (response.status === 403) {
+                        throw new Error('Vous n\'avez pas les permissions pour supprimer cette réservation.');
+                    } else if (response.status === 400) {
+                        return response.json().then(data => {
+                            throw new Error(data.detail || 'Erreur de validation');
+                        });
+                    } else {
+                        throw new Error('Erreur serveur: ' + response.status);
+                    }
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    alert('❌ Erreur: ' + error.message);
+                    deleteBtn.disabled = false;
+                    deleteBtn.innerHTML = '<i class="fas fa-trash"></i> Confirmer la Suppression';
+                });
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+
+

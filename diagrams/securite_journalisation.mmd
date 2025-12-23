@@ -1,0 +1,40 @@
+classDiagram
+    direction LR
+
+    class Utilisateur {
+        uuid id
+        string email
+        string password
+        bool is_active
+        bool is_staff
+        bool is_superuser
+    }
+
+    class Role {
+        uuid id
+        string code
+        string libelle
+    }
+
+    class JournalAudit {
+        uuid id
+        datetime date_action
+        string acteur_email
+        string action
+        string objet_type
+        uuid objet_id
+        string payload_json
+        string ip
+        string user_agent
+    }
+
+    class PasswordResetToken {
+        uuid id
+        string token
+        datetime date_expiration
+        bool utilise
+    }
+
+    Utilisateur "1" -- "*" JournalAudit : declenche
+    Utilisateur "1" -- "*" PasswordResetToken : possede
+    Utilisateur "*" -- "*" Role : a_pour_role

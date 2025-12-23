@@ -1,0 +1,16 @@
+flowchart LR
+    subgraph Client_Side["Côté client"]
+        BROWSER["Navigateur Web\n(Client / Commercial / Admin)"]
+    end
+
+    subgraph Server_Side["Infrastructure SCINDONGO Immo"]
+        WEB["Serveur Django\n(Gunicorn/Uvicorn + Django)"]
+        DB["PostgreSQL 15\n(Base de données)"]
+        REDIS["Redis\n(Cache + Rate limiting)"]
+        SMTP["Serveur SMTP\n(Gmail / Autre)"]
+    end
+
+    BROWSER <--> WEB
+    WEB <--> DB
+    WEB <--> REDIS
+    WEB --> SMTP

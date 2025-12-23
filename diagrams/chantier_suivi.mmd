@@ -1,0 +1,32 @@
+classDiagram
+    direction LR
+
+    class Programme {
+        uuid id
+        string code
+        string nom
+    }
+
+    class EtapeChantier {
+        uuid id
+        string code
+        string libelle
+        int ordre
+    }
+
+    class AvancementChantier {
+        uuid id
+        date date_avancement
+        int progression_pourcent
+        string commentaire
+    }
+
+    class PhotoChantier {
+        uuid id
+        string image
+        string legende
+    }
+
+    Programme "1" -- "*" EtapeChantier : planifie
+    EtapeChantier "1" -- "*" AvancementChantier : suit
+    AvancementChantier "1" -- "*" PhotoChantier : illustre

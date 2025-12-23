@@ -1,0 +1,997 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- Header Dashboard -->
+<div class="mb-4">
+  <h1 class="display-6 fw-bold">📊 Tableau de bord commercial</h1>
+  <p class="lead text-muted">Suivi global des ventes, clients et financements</p>
+</div>
+
+<!-- Barre de Recherche Rapide -->
+<div class="card shadow-sm mb-4 border-primary">
+  <div class="card-body">
+    <h5 class="card-title mb-3">
+      <i class="fas fa-search text-primary"></i> Recherche Rapide par Lot
+    </h5>
+    <form method="get" action="{% url 'commercial_search_unite' %}" class="row g-3">
+      <div class="col-md-9">
+        <input type="text" 
+               class="form-control form-control-lg" 
+               name="q" 
+               placeholder="Entrez la référence du lot (ex: LOC-F3AM-02, VILLASA-01...)"
+               required>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary btn-lg w-100">
+          <i class="fas fa-search"></i> Rechercher
+        </button>
+      </div>
+    </form>
+    <small class="text-muted">
+      <i class="fas fa-info-circle"></i> Accédez instantanément aux infos du bien, client, paiements et échéances
+    </small>
+  </div>
+</div>
+
+<!-- Statistiques principales -->
+<div class="row g-3 mb-5">
+  <div class="col-lg-3">
+    <a href="{% url 'commercial_client_list' %}" class="text-decoration-none">
+      <div class="card border-0 bg-primary text-white h-100" style="cursor: pointer; transition: transform 0.2s;">
+        <div class="card-body">
+          <h6 class="card-title text-uppercase fw-bold small">Clients</h6>
+          <h2 class="display-5 fw-bold">{{ clients_count }}</h2>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-lg-3">
+    <a href="{% url 'commercial_reservation_list' %}" class="text-decoration-none">
+      <div class="card border-0 bg-success text-white h-100" style="cursor: pointer; transition: transform 0.2s;">
+        <div class="card-body">
+          <h6 class="card-title text-uppercase fw-bold small">Réservations</h6>
+          <h2 class="display-5 fw-bold">{{ reservations_count }}</h2>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-lg-3">
+    <div class="card border-0 bg-info text-white h-100">
+      <div class="card-body">
+        <h6 class="card-title text-uppercase fw-bold small">Paiements</h6>
+        <h2 class="display-5 fw-bold">{{ paiements_count }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <div class="card border-0 bg-warning text-dark h-100">
+      <div class="card-body">
+        <h6 class="card-title text-uppercase fw-bold small">Financements</h6>
+        <h2 class="display-5 fw-bold">{{ financements_count }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <a href="{% url 'banque_partenaire_list' %}" class="text-decoration-none">
+      <div class="card border-0 bg-light text-dark h-100" style="cursor: pointer; transition: transform 0.2s;">
+        <div class="card-body">
+          <h6 class="card-title text-uppercase fw-bold small">Banques</h6>
+          <h2 class="display-5 fw-bold">🏦</h2>
+          <div class="small text-muted">Gérer les banques partenaires</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-lg-3">
+    <a href="{% url 'commercial_financing_list' %}" class="text-decoration-none">
+      <div class="card border-0 bg-success text-white h-100" style="cursor: pointer; transition: transform 0.2s;">
+        <div class="card-body">
+          <h6 class="card-title text-uppercase fw-bold small">Financement</h6>
+          <h2 class="display-5 fw-bold">💰</h2>
+          <div class="small">Gérer les demandes</div>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- ÉTAPE 3: Réservations en attente (PRIORITÉ HAUTE) -->
+{% if pending_count > 0 %}
+<div class="alert alert-danger alert-dismissible fade show mb-5" role="alert">
+  <div class="d-flex align-items-center">
+    <div class="me-3">
+      <i class="fas fa-clock fa-2x"></i>
+    </div>
+    <div>
+      <h4 class="alert-heading">⚠️ Réservations En Attente de Validation</h4>
+      <p class="mb-0">Vous avez <strong>{{ pending_count }} réservation(s)</strong> à confirmer.</p>
+      <p class="mb-0 mt-2">Les clients sont en attente de votre validation commerciale avant de pouvoir procéder au paiement.</p>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+</div>
+
+<!-- Tableau des réservations en attente -->
+<div class="card mb-5 border-danger">
+  <div class="card-header bg-danger text-white">
+    <h5 class="mb-0">🔔 Réservations En Attente ({{ pending_count }})</h5>
+  </div>
+  <div class="card-body">
+    {% if pending_reservations %}
+      <div class="table-responsive">
+        <table class="table table-hover table-sm table-striped">
+          <thead class="table-light">
+            <tr>
+              <th>Client</th>
+              <th>Téléphone</th>
+              <th>Unité</th>
+              <th>Acompte</th>
+              <th>Date Réservation</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for res in pending_reservations %}
+              <tr class="border-start border-danger border-5">
+                <td>
+                  <strong>{{ res.client.prenom }} {{ res.client.nom }}</strong><br>
+                  <small class="text-muted">{{ res.client.email }}</small>
+                </td>
+                <td>{{ res.client.telephone }}</td>
+                <td>
+                  <strong>{{ res.unite.reference }}</strong><br>
+                  <small class="text-muted">{{ res.unite.programme.nom }} - {{ res.unite.modele.nom }}</small>
+                </td>
+                <td class="fw-bold text-success">{{ res.acompte|floatformat:0 }} FCFA</td>
+                <td>{{ res.created_at|date:"d/m/Y" }}</td>
+                <td>
+                  <a href="{% url 'commercial_reservation_detail' res.id %}" class="btn btn-sm btn-info">
+                    <i class="fas fa-eye"></i> Voir
+                  </a>
+                  <a href="{% url 'commercial_reservation_confirm' res.id %}" class="btn btn-sm btn-success">
+                    <i class="fas fa-check"></i> Confirmer
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="alert alert-success mb-0">
+        <i class="fas fa-check-circle"></i> Aucune réservation en attente. Excellent travail !
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ÉTAPE 8: Paiements en attente de validation -->
+{% if pending_payments_total_count > 0 %}
+<div class="alert alert-warning alert-dismissible fade show mb-5" role="alert">
+  <div class="d-flex align-items-center">
+    <div class="me-3">
+      <i class="fas fa-credit-card fa-2x"></i>
+    </div>
+    <div>
+      <h4 class="alert-heading">⚠️ Paiements En Attente de Validation</h4>
+      <p class="mb-0">Vous avez <strong>{{ pending_payments_total_count }} paiement(s)</strong> à valider (VENTE + cautions).</p>
+      <p class="mb-0 mt-2">Les clients attendent la confirmation de leurs paiements avant de générer les contrats.</p>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+</div>
+
+<!-- Tableau des paiements en attente -->
+<div class="card mb-5 border-warning">
+  <div class="card-header bg-warning text-dark">
+    <h5 class="mb-0">💳 Paiements En Attente ({{ pending_payments_total_count }})</h5>
+  </div>
+  <div class="card-body">
+    {% if pending_payments_preview %}
+      <div class="table-responsive">
+        <table class="table table-hover table-sm table-striped">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Client</th>
+              <th>Unité</th>
+              <th>Type</th>
+              <th>Montant</th>
+              <th>Moyen</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for payment in pending_payments_preview %}
+              <tr class="border-start border-warning border-5">
+                <td>
+                  <strong>{{ payment.created_at|date:"d/m/Y" }}</strong><br>
+                  <small class="text-muted">{{ payment.created_at|time:"H:i" }}</small>
+                </td>
+                <td>
+                  <strong>{{ payment.reservation.client.prenom }} {{ payment.reservation.client.nom }}</strong><br>
+                  <small class="text-muted">{{ payment.reservation.client.email }}</small>
+                </td>
+                <td>
+                  <strong>{{ payment.reservation.unite.reference }}</strong><br>
+                  <small class="text-muted">{{ payment.reservation.unite.programme.nom }}</small>
+                </td>
+                <td>
+                  {% if payment.type_paiement == 'caution' %}
+                    <span class="badge bg-danger">Caution</span>
+                  {% else %}
+                    <span class="badge bg-secondary">{{ payment.get_type_paiement_display }}</span>
+                  {% endif %}
+                </td>
+                <td class="fw-bold text-success">{{ payment.montant|floatformat:0 }} FCFA</td>
+                <td>
+                  {% if payment.moyen == 'virement' %}
+                    🏦 Virement
+                  {% elif payment.moyen == 'cheque' %}
+                    💳 Chèque
+                  {% elif payment.moyen == 'espece' %}
+                    💵 Espèces
+                  {% elif payment.moyen == 'carte' %}
+                    💳 Carte
+                  {% else %}
+                    {{ payment.moyen }}
+                  {% endif %}
+                </td>
+                <td>
+                  <a href="{% url 'commercial_payment_validation_list' %}" class="btn btn-sm btn-warning">
+                    <i class="fas fa-list"></i> Voir Tous
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="text-end mt-2">
+        <a href="{% url 'commercial_payment_validation_list' %}" class="btn btn-warning">
+          <i class="fas fa-arrow-right"></i> Valider les Paiements
+        </a>
+      </div>
+    {% else %}
+      <div class="alert alert-success mb-0">
+        <i class="fas fa-check-circle"></i> Aucun paiement en attente. Excellent travail !
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Actions principales -->
+<div class="row g-3 mb-5">
+  <div class="col-md-6 col-lg-3">
+    <a href="{% url 'commercial_client_create' %}" class="btn btn-primary btn-lg w-100 text-start p-3" style="text-decoration: none;">
+      <div><i class="fas fa-user-plus fs-4"></i></div>
+      <div class="fw-bold mt-2">Créer un Client</div>
+      <small class="text-white">Ajouter un nouveau client</small>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{% url 'commercial_reservation_list' %}" class="btn btn-success btn-lg w-100 text-start p-3" style="text-decoration: none;">
+      <div><i class="fas fa-bookmark fs-4"></i></div>
+      <div class="fw-bold mt-2">Gerer Réservations</div>
+      <small class="text-white">Suivi des réservations</small>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{% url 'commercial_client_list' %}" class="btn btn-info btn-lg w-100 text-start p-3" style="text-decoration: none;">
+      <div><i class="fas fa-users fs-4"></i></div>
+      <div class="fw-bold mt-2">Mes Clients</div>
+      <small class="text-white">Gestion des clients</small>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="#financements-content" onclick="document.getElementById('financements-tab').click(); return false;" class="btn btn-warning btn-lg w-100 text-start p-3" style="text-decoration: none; color: #000;">
+      <div><i class="fas fa-hand-holding-usd fs-4"></i></div>
+      <div class="fw-bold mt-2">Financements</div>
+      <small>Suivi des crédits</small>
+    </a>
+  </div>
+</div>
+
+<!-- Onglets de contenu -->
+<ul class="nav nav-tabs mb-4" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" id="reservations-tab" data-bs-toggle="tab" data-bs-target="#reservations-content" type="button" role="tab">
+      📋 Réservations
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="clients-tab" data-bs-toggle="tab" data-bs-target="#clients-content" type="button" role="tab">
+      👥 Clients
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="validations-tab" data-bs-toggle="tab" data-bs-target="#validations-content" type="button" role="tab">
+      ⏳ Validations en Attente
+      {% if pending_payments_total_count or pending_echeances_count %}
+        <span class="badge bg-danger">{{ pending_payments_total_count|add:pending_echeances_count }}</span>
+      {% endif %}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="financements-tab" data-bs-toggle="tab" data-bs-target="#financements-content" type="button" role="tab">
+      🏦 Financements
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="programmes-tab" data-bs-toggle="tab" data-bs-target="#programmes-content" type="button" role="tab">
+      🏗️ Programmes
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="chantiers-tab" data-bs-toggle="tab" data-bs-target="#chantiers-content" type="button" role="tab">
+      🏗️ Gestion Chantiers
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="profil-tab" data-bs-toggle="tab" data-bs-target="#profil-content" type="button" role="tab">
+      👤 Mon profil
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+
+  <!-- Onglet Réservations -->
+  <div class="tab-pane fade show active" id="reservations-content" role="tabpanel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3>Récapitulatif des réservations</h3>
+      <a href="{% url 'commercial_reservation_list' %}" class="btn btn-sm btn-primary">Voir Tout</a>
+    </div>
+    {% if reservations %}
+      <div class="table-responsive">
+        <table class="table table-hover table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>Client</th>
+              <th>Unité</th>
+              <th>Programme</th>
+              <th>Acompte</th>
+              <th>Statut</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for res in reservations %}
+              <tr>
+                  <td>
+                    {{ res.client.prenom }} {{ res.client.nom }}<br>
+                    <small class="text-muted">{{ res.client.email }}</small>
+                  </td>
+                <td><strong>{{ res.unite.reference }}</strong></td>
+                <td>{{ res.unite.programme.nom }}</td>
+                <td class="fw-bold">{{ res.acompte|floatformat:0 }} FCFA</td>
+                <td>
+                  {% if res.statut == 'en_cours' %}
+                    <span class="badge bg-warning text-dark">⏳ En cours</span>
+                  {% elif res.statut == 'confirmee' %}
+                    <span class="badge bg-success">✓ Confirmée</span>
+                  {% elif res.statut == 'annulee' %}
+                    <span class="badge bg-danger">✕ Annulée</span>
+                  {% else %}
+                    <span class="badge bg-secondary">{{ res.get_statut_display }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ res.created_at|date:"d/m/Y" }}</td>
+                <td>
+                  <a href="{% url 'commercial_reservation_detail' res.id %}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-eye"></i> Détail
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="alert alert-info">Aucune réservation.</div>
+    {% endif %}
+  </div>
+
+  <!-- Onglet Clients -->
+  <div class="tab-pane fade" id="clients-content" role="tabpanel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3>Liste des clients</h3>
+      <a href="{% url 'commercial_client_create' %}" class="btn btn-sm btn-primary">
+        <i class="fas fa-plus"></i> Ajouter un Client
+      </a>
+    </div>
+    {% if clients %}
+      <div class="table-responsive">
+        <table class="table table-hover table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>Nom</th>
+              <th>Email</th>
+              <th>Téléphone</th>
+              <th>Réservations</th>
+              <th>KYC</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for client in clients %}
+              <tr>
+                <td>
+                  <strong>{{ client.prenom }} {{ client.nom }}</strong>
+                </td>
+                <td>{{ client.email }}</td>
+                <td>{{ client.telephone|default:"N/A" }}</td>
+                <td>{{ client.reservations.count }}</td>
+                <td>
+                  {% if client.kyc_statut %}
+                    <span class="badge bg-info">{{ client.kyc_statut }}</span>
+                  {% else %}
+                    <span class="badge bg-warning">Non renseigné</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <a href="{% url 'commercial_client_update' client.id %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-edit"></i> Modifier
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="alert alert-info">Aucun client.</div>
+    {% endif %}
+  </div>
+
+  <!-- Onglet Validations en Attente (VENTE + LOCATION fusionnés) -->
+  <div class="tab-pane fade" id="validations-content" role="tabpanel">
+    <h3 class="mb-3">
+      <i class="fas fa-tasks"></i> Validations en Attente
+    </h3>
+
+    <!-- Section 1: Paiements VENTE en attente -->
+    <div class="card mb-4">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">
+          <i class="fas fa-home"></i> Paiements VENTE à Valider
+          {% if pending_vente_payments_count %}
+            <span class="badge bg-danger float-end">{{ pending_vente_payments_count }}</span>
+          {% endif %}
+        </h5>
+      </div>
+      <div class="card-body">
+        {% if paiements_vente %}
+          <div class="table-responsive">
+            <table class="table table-hover table-sm">
+              <thead class="table-light">
+                <tr>
+                  <th>Date</th>
+                  <th>Client</th>
+                  <th>Bien</th>
+                  <th>Type Paiement</th>
+                  <th>Montant</th>
+                  <th>Moyen</th>
+                  <th>Statut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in paiements_vente %}
+                  <tr>
+                    <td>{{ p.date_paiement|date:"d/m/Y" }}</td>
+                    <td>
+                      {% if p.reservation and p.reservation.client and p.reservation.client.user %}
+                        {% if p.reservation.client.user.get_full_name %}
+                          {{ p.reservation.client.user.get_full_name }}
+                        {% else %}
+                          {{ p.reservation.client.user.email }}
+                        {% endif %}
+                      {% else %}
+                        N/A
+                      {% endif %}
+                    </td>
+                    <td>
+                      <strong>{{ p.reservation.unite.reference_lot }}</strong><br>
+                      <small class="text-muted">{{ p.reservation.unite.programme.nom }}</small>
+                    </td>
+                    <td>
+                      <span class="badge bg-secondary">{{ p.get_type_paiement_display }}</span>
+                    </td>
+                    <td class="fw-bold text-success">{{ p.montant|floatformat:0 }} FCFA</td>
+                    <td>
+                      {% if p.moyen == 'virement' %}
+                        🏦 Virement
+                      {% elif p.moyen == 'cheque' %}
+                        📋 Chèque
+                      {% elif p.moyen == 'espece' %}
+                        💵 Espèce
+                      {% else %}
+                        {{ p.get_moyen_display }}
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if p.statut == 'enregistre' %}
+                        <span class="badge bg-warning">⏳ En Attente</span>
+                      {% elif p.statut == 'valide' %}
+                        <span class="badge bg-success">✓ Validé</span>
+                      {% elif p.statut == 'rejete' %}
+                        <span class="badge bg-danger">✕ Rejeté</span>
+                      {% else %}
+                        <span class="badge bg-secondary">{{ p.get_statut_display }}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if p.statut == 'enregistre' %}
+                        <form method="post" 
+                              action="{% url 'commercial_payment_validate' p.id %}" 
+                              style="display:inline;"
+                              onsubmit="return confirm('Valider ce paiement de {{ p.montant|floatformat:0 }} FCFA ?');">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-success btn-sm">
+                            <i class="fas fa-check"></i> Valider
+                          </button>
+                        </form>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="alert alert-info">
+            <i class="fas fa-check-circle"></i> Aucun paiement VENTE en attente de validation.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Section 1bis: Cautions LOCATION en attente -->
+    <div class="card mb-4">
+      <div class="card-header bg-danger text-white">
+        <h5 class="mb-0">
+          <i class="fas fa-shield-alt"></i> Cautions LOCATION à Valider
+          {% if pending_caution_payments_count %}
+            <span class="badge bg-light text-danger float-end">{{ pending_caution_payments_count }}</span>
+          {% endif %}
+        </h5>
+      </div>
+      <div class="card-body">
+        {% if paiements_caution %}
+          <div class="table-responsive">
+            <table class="table table-hover table-sm">
+              <thead class="table-light">
+                <tr>
+                  <th>Date</th>
+                  <th>Client</th>
+                  <th>Bien</th>
+                  <th>Montant</th>
+                  <th>Moyen</th>
+                  <th>Statut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in paiements_caution %}
+                  <tr>
+                    <td>{{ p.date_paiement|date:"d/m/Y" }}</td>
+                    <td>
+                      {% if p.reservation and p.reservation.client and p.reservation.client.user %}
+                        {% if p.reservation.client.user.get_full_name %}
+                          {{ p.reservation.client.user.get_full_name }}
+                        {% else %}
+                          {{ p.reservation.client.user.email }}
+                        {% endif %}
+                      {% else %}
+                        N/A
+                      {% endif %}
+                    </td>
+                    <td>
+                      <strong>{{ p.reservation.unite.reference_lot }}</strong><br>
+                      <small class="text-muted">{{ p.reservation.unite.programme.nom }}</small>
+                    </td>
+                    <td class="fw-bold text-danger">{{ p.montant|floatformat:0 }} FCFA</td>
+                    <td>
+                      {% if p.moyen == 'virement' %}
+                        🏦 Virement
+                      {% elif p.moyen == 'cheque' %}
+                        📋 Chèque
+                      {% elif p.moyen == 'espece' %}
+                        💵 Espèce
+                      {% else %}
+                        {{ p.get_moyen_display }}
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if p.statut == 'enregistre' %}
+                        <span class="badge bg-warning text-dark">⏳ En Attente</span>
+                      {% elif p.statut == 'valide' %}
+                        <span class="badge bg-success">✓ Validé</span>
+                      {% elif p.statut == 'rejete' %}
+                        <span class="badge bg-danger">✕ Rejeté</span>
+                      {% else %}
+                        <span class="badge bg-secondary">{{ p.get_statut_display }}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if p.statut == 'enregistre' %}
+                        <form method="post" 
+                              action="{% url 'commercial_payment_validate' p.id %}" 
+                              style="display:inline;"
+                              onsubmit="return confirm('Valider cette caution de {{ p.montant|floatformat:0 }} FCFA ?');">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-light btn-sm text-danger border border-danger">
+                            <i class="fas fa-check"></i> Valider
+                          </button>
+                        </form>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="alert alert-info">
+            <i class="fas fa-check-circle"></i> Aucune caution en attente de validation.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Section 2: Échéances LOCATION en attente -->
+    <div class="card">
+      <div class="card-header bg-warning text-dark">
+        <h5 class="mb-0">
+          <i class="fas fa-calendar-alt"></i> Échéances LOCATION à Valider
+          {% if pending_echeances_count %}
+            <span class="badge bg-danger float-end">{{ pending_echeances_count }}</span>
+          {% endif %}
+        </h5>
+      </div>
+      <div class="card-body">
+        {% if echeances_en_attente %}
+          <div class="table-responsive">
+            <table class="table table-hover table-sm table-bordered">
+              <thead class="table-light">
+                <tr>
+                  <th>📍 Bien</th>
+                  <th>👤 Client</th>
+                  <th>📅 Mois</th>
+                  <th>💰 Montant</th>
+                  <th>📆 Échéance</th>
+                  <th>⏱️ Retard?</th>
+                  <th>✓ Statut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ech in echeances_en_attente %}
+                  <tr {% if ech.is_en_retard %}class="table-danger"{% endif %}>
+                    <td>
+                      <strong>{{ ech.reservation.unite.reference_lot }}</strong><br>
+                      <small class="text-muted">{{ ech.reservation.unite.programme.nom }}</small>
+                    </td>
+                    <td>
+                      {{ ech.reservation.client.prenom }} {{ ech.reservation.client.nom }}<br>
+                      <small class="text-muted">{{ ech.reservation.client.email }}</small>
+                    </td>
+                    <td><strong>Mois {{ ech.numero_mois }}</strong></td>
+                    <td class="fw-bold text-primary">{{ ech.montant|floatformat:0 }} FCFA</td>
+                    <td>{{ ech.date_echeance|date:"d/m/Y" }}</td>
+                    <td>
+                      {% if ech.is_en_retard %}
+                        <span class="badge bg-danger">❌ En Retard</span>
+                      {% else %}
+                        <span class="badge bg-success">✓ À jour</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if ech.paiement %}
+                        {% if ech.statut_paiement == 'enregistre' %}
+                          <span class="badge bg-warning">⏳ En Attente</span>
+                        {% elif ech.statut_paiement == 'valide' %}
+                          <span class="badge bg-success">✓ Payée</span>
+                        {% endif %}
+                      {% else %}
+                        <span class="badge bg-secondary">Non Payée</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if not ech.paiement %}
+                        <a href="{% url 'commercial_echeance_paiement' ech.id %}" class="btn btn-sm btn-success">
+                          💳 Enregistrer
+                        </a>
+                      {% elif ech.statut_paiement == 'enregistre' %}
+                        <form method="post" 
+                              action="{% url 'commercial_payment_validate' ech.paiement.id %}" 
+                              style="display:inline;"
+                              onsubmit="return confirm('Valider ce paiement de {{ ech.montant|floatformat:0 }} FCFA ?');">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="fas fa-check"></i> Valider
+                          </button>
+                        </form>
+                      {% else %}
+                        <span class="text-success">✓ Validé</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="alert alert-info">
+            <i class="fas fa-check-circle"></i> Aucune échéance de loyer en attente de validation.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Onglet Financements -->
+  <div class="tab-pane fade" id="financements-content" role="tabpanel">
+    <h3 class="mb-3">Suivi des financements</h3>
+    {% if financements %}
+      <div class="table-responsive">
+        <table class="table table-hover table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>Banque</th>
+              <th>Type</th>
+              <th>Montant</th>
+              <th>Taux</th>
+              <th>Statut</th>
+              <th>Client</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in financements %}
+              <tr>
+                <td><strong>{{ f.banque_partenaire.nom }}</strong></td>
+                <td>{{ f.get_type_display }}</td>
+                <td class="fw-bold">{{ f.montant }} FCFA</td>
+                <td>{{ f.taux }}%</td>
+                <td>
+                  {% if f.statut == 'soumis' %}
+                    <span class="badge bg-info">📮 Soumis</span>
+                  {% elif f.statut == 'en_etude' %}
+                    <span class="badge bg-warning text-dark">📚 En étude</span>
+                  {% elif f.statut == 'accepte' %}
+                    <span class="badge bg-success">✓ Accepté</span>
+                  {% elif f.statut == 'refuse' %}
+                    <span class="badge bg-danger">✕ Refusé</span>
+                  {% else %}
+                    <span class="badge bg-secondary">{{ f.get_statut_display }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if f.reservation and f.reservation.client and f.reservation.client.user %}
+                    {% if f.reservation and f.reservation.client and f.reservation.client.user %}
+                      {% if f.reservation.client.user.get_full_name %}
+                        {{ f.reservation.client.user.get_full_name }}
+                      {% else %}
+                        {{ f.reservation.client.user.email }}
+                      {% endif %}
+                    {% else %}
+                      N/A
+                    {% endif %}
+                  {% else %}
+                    N/A
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="alert alert-info">Aucun financement.</div>
+    {% endif %}
+  </div>
+
+  <!-- Onglet Programmes -->
+  <div class="tab-pane fade" id="programmes-content" role="tabpanel">
+    <h3 class="mb-3">Suivi des programmes</h3>
+    {% if programmes %}
+      <div class="row g-3">
+        {% for prog in programmes %}
+          <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+              <div class="card-body">
+                <h5 class="card-title fw-bold">{{ prog.nom }}</h5>
+                <p class="card-text text-muted small">{{ prog.adresse }}</p>
+                <div class="row g-2 small mb-3">
+                  <div class="col-6">
+                    <strong>Unités totales :</strong> {{ prog.unites.count }}
+                  </div>
+                  <div class="col-6">
+                    <strong>Réservées :</strong> {{ prog.unites_reservees_count|default:0 }}
+                  </div>
+                  <div class="col-6">
+                    <strong>Vendues :</strong> {{ prog.unites_vendues_count|default:0 }}
+                  </div>
+                  <div class="col-6">
+                    <strong>Statut :</strong> 
+                    {% if prog.statut == 'actif' %}
+                      <span class="badge bg-success">Actif</span>
+                    {% else %}
+                      <span class="badge bg-secondary">{{ prog.get_statut_display }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+                <a href="{% url 'programme_detail' prog.pk %}" class="btn btn-sm btn-outline-primary">Voir programme</a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="alert alert-info">Aucun programme.</div>
+    {% endif %}
+  </div>
+
+  <!-- Onglet Gestion Chantiers -->
+  <div class="tab-pane fade" id="chantiers-content" role="tabpanel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3>🏗️ Gestion des Chantiers par Unité</h3>
+      <a href="{% url 'chantiers_unites_list' %}" class="btn btn-sm btn-primary">
+        <i class="fas fa-plus"></i> Gérer Chantiers
+      </a>
+    </div>
+    
+    {% if chantiers_unites %}
+      <div class="table-responsive">
+        <table class="table table-hover table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>Unité</th>
+              <th>Programme</th>
+              <th>Statut Chantier</th>
+              <th>Progression</th>
+              <th>Dernier Avancement</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for unite in chantiers_unites %}
+              <tr>
+                <td><strong>{{ unite.reference_lot }}</strong></td>
+                <td>{{ unite.programme.nom }}</td>
+                <td>
+                  {% if unite.statut_chantier == 'non_commence' %}
+                    <span class="badge bg-secondary">⏹️ Non commencé</span>
+                  {% elif unite.statut_chantier == 'en_cours' %}
+                    <span class="badge bg-warning text-dark">🔄 En cours</span>
+                  {% elif unite.statut_chantier == 'termine' %}
+                    <span class="badge bg-success">✓ Terminé</span>
+                  {% elif unite.statut_chantier == 'livre' %}
+                    <span class="badge bg-info">📦 Livré</span>
+                  {% else %}
+                    <span class="badge bg-secondary">{{ unite.get_statut_chantier_display }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if unite.avancements_chantier.exists %}
+                    {% with dernier=unite.avancements_chantier.first %}
+                      <div style="width: 100px;">
+                        <div class="progress" style="height: 20px;">
+                          <div class="progress-bar" data-percentage="{{ dernier.pourcentage }}" style="width: 0%;">
+                            {{ dernier.pourcentage }}%
+                          </div>
+                        </div>
+                      </div>
+                    {% endwith %}
+                  {% else %}
+                    <span class="text-muted">—</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if unite.avancements_chantier.exists %}
+                    {% with dernier=unite.avancements_chantier.first %}
+                      <small class="text-muted">
+                        {{ dernier.etape }}<br>
+                        <strong>{{ dernier.date_pointage|date:"d/m/Y" }}</strong>
+                      </small>
+                    {% endwith %}
+                  {% else %}
+                    <span class="text-muted">—</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if unite.avancements_chantier.exists %}
+                    {% with dernier=unite.avancements_chantier.first %}
+                      <a href="{% url 'avancement_detail' dernier.pk %}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-eye"></i> Détail
+                      </a>
+                    {% endwith %}
+                  {% else %}
+                    <a href="{% url 'avancement_create' %}?unite={{ unite.pk }}" class="btn btn-sm btn-outline-success">
+                      <i class="fas fa-plus"></i> Ajouter
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> Aucune unité en chantier. Les unités réservées ou vendues apparaîtront ici.
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Onglet Mon profil -->
+  <div class="tab-pane fade" id="profil-content" role="tabpanel">
+    <h3 class="mb-3">Mon profil</h3>
+    <div class="row">
+      <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <h5 class="card-title mb-3">Informations personnelles</h5>
+            <dl class="row mb-0">
+              <dt class="col-sm-4">Prénom :</dt>
+              <dd class="col-sm-8">{{ user.first_name|default:"Non renseigné" }}</dd>
+
+              <dt class="col-sm-4">Nom :</dt>
+              <dd class="col-sm-8">{{ user.last_name|default:"Non renseigné" }}</dd>
+
+              <dt class="col-sm-4">Email :</dt>
+              <dd class="col-sm-8">{% if user and user.email %}{{ user.email }}{% else %}<span class="text-muted">Non renseigné</span>{% endif %}</dd>
+
+              <dt class="col-sm-4">Téléphone :</dt>
+              <dd class="col-sm-8">
+                {% if user.telephone %}
+                  {{ user.telephone }}
+                {% else %}
+                  <span class="text-muted">Non renseigné</span>
+                {% endif %}
+              </dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <h5 class="card-title mb-3">Actions</h5>
+            <div class="d-grid gap-2">
+              <a href="{% url 'commercial_edit_profile' %}" class="btn btn-outline-primary">📝 Modifier mon profil</a>
+              <a href="{% url 'commercial_change_password' %}" class="btn btn-outline-secondary">🔐 Changer mon mot de passe</a>
+              <form method="post" action="{% url 'logout' %}" class="d-grid">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger">🚪 Se déconnecter</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</div>
+
+{% endblock %}
+
+<script>
+  /*<![CDATA[*/
+  document.addEventListener('DOMContentLoaded', function() {
+    // Appliquer la largeur des progress bars basée sur data-percentage
+    document.querySelectorAll('.progress-bar[data-percentage]').forEach(function(bar) {
+      const percentage = bar.getAttribute('data-percentage');
+      bar.style.width = percentage + '%';
+    });
+  });
+  /*]]>*/
+</script>
