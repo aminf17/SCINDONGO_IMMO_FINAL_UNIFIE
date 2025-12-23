@@ -1,3 +1,4 @@
+
 # 🏢 SCINDONGO IMMO - Real Estate Management Platform
 
 **Version:** 1.0 | **Status:** ✅ Production Ready | **Date:** December 10, 2025
